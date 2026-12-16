@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "oa-harvest"
+version = "0.1.0"
+description = "Acquire open-access papers and mine them for atomic, quote-verified, page-anchored claims — built for agent pipelines that must cite every claim back to an exact source."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Suyash Jawadekar" }]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Text Processing :: Linguistic",
+]
+dependencies = [
+    "requests>=2.31",
+    "pypdf>=4.0",
+    "selenium>=4.6",
+]
+
+[project.optional-dependencies]
+synthesis = ["tiktoken>=0.8"]
+ui = ["streamlit>=1.38", "pandas>=2.0"]
+dev = ["pytest>=8.0"]
+
+[project.urls]
+Homepage = "https://github.com/yashsj/oa-harvest"
+Issues = "https://github.com/yashsj/oa-harvest/issues"
+
+[project.scripts]
+oa-harvest = "oa_harvest.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"oa_harvest.synthesis" = ["prompts/*.txt"]
