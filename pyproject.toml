@@ -25,7 +25,7 @@ dependencies = [
 
 [project.optional-dependencies]
 synthesis = ["tiktoken>=0.8"]
-ui = ["streamlit>=1.38", "pandas>=2.0"]
+ui = ["streamlit>=1.38", "pandas>=2.0", "scikit-learn>=1.4", "plotly>=5.20"]
 dev = ["pytest>=8.0"]
 
 [project.urls]

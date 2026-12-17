@@ -2,8 +2,10 @@ import json
 import os
 
 import pandas as pd
+import plotly.express as px
 import streamlit as st
 
+from oa_harvest.landscape import MIN_CLAIMS_FOR_LANDSCAPE, compute_landscape
 from oa_harvest.synthesis.config import CLAIMS_PATH, PAPERS, REJECTED_PATH
 from oa_harvest.synthesis.pipeline import run as run_pipeline
 
@@ -40,6 +42,11 @@ def load_jsonl(path: str) -> pd.DataFrame:
             if line:
                 rows.append(json.loads(line))
     return pd.DataFrame(rows)
+
+
+@st.cache_data(show_spinner=False)
+def _cached_landscape_xy(claim_ids: tuple, claim_texts: tuple, n_clusters: int) -> pd.DataFrame:
+    return compute_landscape(list(claim_ids), list(claim_texts), n_clusters=n_clusters)
 
 
 titles = load_titles()
@@ -148,9 +155,75 @@ st.subheader("Latest results on disk")
 claims_df = load_jsonl(CLAIMS_PATH)
 rejected_df = load_jsonl(REJECTED_PATH)
 
-tab_claims, tab_rejected = st.tabs(
-    [f"Accepted claims ({len(claims_df)})", f"Rejected claims ({len(rejected_df)})"]
+tab_landscape, tab_claims, tab_rejected = st.tabs(
+    [
+        "Claim landscape",
+        f"Accepted claims ({len(claims_df)})",
+        f"Rejected claims ({len(rejected_df)})",
+    ]
 )
+
+with tab_landscape:
+    if len(claims_df) < MIN_CLAIMS_FOR_LANDSCAPE:
+        st.info(
+            f"Need at least {MIN_CLAIMS_FOR_LANDSCAPE} accepted claims to plot a landscape — "
+            f"only {len(claims_df)} on disk right now."
+        )
+    else:
+        st.caption(
+            "Every accepted claim, projected by topic (TF-IDF + SVD, clustered with "
+            "KMeans) — not real sentence embeddings, but enough to reveal where papers "
+            "cluster around the same idea vs. where one paper stands alone. Click a "
+            "point for its quote and source page."
+        )
+        controls = st.columns([1, 1, 2])
+        n_clusters = controls[0].slider(
+            "Clusters", min_value=2, max_value=min(15, max(2, len(claims_df) // 2)), value=min(6, max(2, len(claims_df) // 4))
+        )
+        color_by = controls[1].selectbox(
+            "Color by", ["cluster", "claim_type", "strength_as_stated", "paper_id"]
+        )
+
+        xy = _cached_landscape_xy(
+            tuple(claims_df["claim_id"]), tuple(claims_df["claim_text"]), int(n_clusters)
+        )
+        plot_df = claims_df.merge(xy, on="claim_id", how="inner")
+
+        fig = px.scatter(
+            plot_df,
+            x="x",
+            y="y",
+            color=color_by,
+            custom_data=["claim_id"],
+            hover_data={"paper_id": True, "claim_type": True, "page": True, "x": False, "y": False},
+            height=550,
+        )
+        fig.update_traces(marker=dict(size=10, opacity=0.85, line=dict(width=0.5, color="white")))
+        fig.update_layout(legend_title_text=color_by, xaxis_title=None, yaxis_title=None)
+        fig.update_xaxes(showticklabels=False)
+        fig.update_yaxes(showticklabels=False)
+
+        event = st.plotly_chart(
+            fig, use_container_width=True, on_select="rerun", key="landscape_chart"
+        )
+
+        selected_ids = []
+        if event and event.get("selection") and event["selection"].get("points"):
+            selected_ids = [pt["customdata"][0] for pt in event["selection"]["points"]]
+
+        if selected_ids:
+            st.markdown(f"**{len(selected_ids)} claim(s) selected:**")
+            for cid in selected_ids:
+                row = plot_df.loc[plot_df["claim_id"] == cid].iloc[0]
+                with st.container(border=True):
+                    st.markdown(
+                        f"`{row['claim_id']}` · {row['claim_type']} · "
+                        f"{row['strength_as_stated']} · page {row['page']}"
+                    )
+                    st.write(row["claim_text"])
+                    st.caption(f"“{row['quote']}”")
+        else:
+            st.caption("Click or box-select points above to inspect their quotes.")
 
 with tab_claims:
     if claims_df.empty:
