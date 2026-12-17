@@ -109,6 +109,13 @@ this collapses that gap by making every claim self-checking.
   "I found this" to "I can cite this" with zero manual lookup.
 - **Wider sources** once the single-source (arXiv) trust story is proven
   out, per the known limits above.
-- **A packaged skill** so any Claude Code session can run this workflow
-  against a researcher's own topic without cloning the repo by hand — see
-  the open-source/skill question below.
+
+## Shipped: a Claude Code skill
+
+`.claude/skills/oa-harvest/SKILL.md` wraps the CLI as a skill — any Claude
+Code session with this repo cloned can run `/oa-harvest <topic>` and have
+Claude turn a topic into an arXiv query, fetch, synthesize (with an
+explicit cost call-out before spending real money on model calls), and
+report back quote-cited claims instead of reasoning from training data. The
+repo is the source of truth; the skill is a thin instruction layer, not a
+fork of the logic.

@@ -14,6 +14,12 @@ oa-harvest fetch        → data/papers/*.pdf, data/text/*.txt, data/metadata.js
 oa-harvest synthesize   → data/synthesis/claims.jsonl, data/synthesis/rejected.jsonl
 ```
 
+See [PRODUCT.md](PRODUCT.md) for the problem this is solving and a concrete
+walkthrough of how a researcher would use it. There's also a Claude Code
+skill at [`.claude/skills/oa-harvest/`](.claude/skills/oa-harvest/SKILL.md)
+that wraps this CLI, if you want Claude itself to run the workflow against
+your own topic.
+
 ## Why this exists
 
 Fetching papers and extracting PDF text is a solved problem — arXiv has an
